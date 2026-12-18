@@ -26,11 +26,13 @@ function act(actions, types) {
 const contacts = (row) => act(row.actions, MSG);
 const leadsOf = (row) => contacts(row) + act(row.actions, SITE);
 
+// Проект по названию кампании; кампании других клиентов в кабинете (null) в отчёт не попадают.
 function brandOf(name) {
   const n = (name || '').toLowerCase();
-  if (/акниет|akniyet|akniet/.test(n)) return 'AKNIYET ENGLISH';
-  if (/ниет|niet/.test(n)) return 'NIET ENGLISH';
-  return 'ENGLISH';
+  if (/акниет|акният|akniyet|akniet/.test(n)) return 'AKNIYET ENGLISH';
+  if (/ниен?т|niet|nient/.test(n)) return 'NIET ENGLISH';
+  if (/инглиш|english/.test(n)) return 'ENGLISH';
+  return null;
 }
 
 function channelOf(name, objective, row) {
@@ -140,7 +142,7 @@ export default async function handler(req, res) {
 
     const info = new Map(campInfo.map((c) => [c.id, c]));
     const meta = new Map();
-    const camp = campRows.map((r) => {
+    const camp = campRows.filter((r) => brandOf(r.campaign_name || (info.get(r.campaign_id) || {}).name)).map((r) => {
       const ci = info.get(r.campaign_id) || {};
       const name = r.campaign_name || ci.name || '';
       const row = {
@@ -162,10 +164,11 @@ export default async function handler(req, res) {
     const acct = acctRows.map((r) => ({ spend: r2(num(r.spend)), impressions: num(r.impressions), reach: num(r.reach) }));
     const acctdaily = acctDaily.map((r) => ({ date: r.date_start, spend: r2(num(r.spend)), impressions: num(r.impressions), reach: num(r.reach) }));
 
-    const daily = dailyRows.map((r) => ({
+    const mine = (r) => meta.has(r.campaign_id);
+    const daily = dailyRows.filter(mine).map((r) => ({
       date: r.date_start,
       campaign_id: r.campaign_id,
-      brand: (meta.get(r.campaign_id) || {}).brand || brandOf(r.campaign_name),
+      brand: meta.get(r.campaign_id).brand,
       leads: leadsOf(r),
       spend: num(r.spend),
       impressions: num(r.impressions),
@@ -173,14 +176,14 @@ export default async function handler(req, res) {
       clicks: num(r.clicks)
     }));
 
-    const ads = adRows.map((r) => {
-      const c = meta.get(r.campaign_id) || {};
+    const ads = adRows.filter(mine).map((r) => {
+      const c = meta.get(r.campaign_id);
       return {
         ad_id: r.ad_id,
         ad: r.ad_name,
         adset: r.adset_name,
         campaign_id: r.campaign_id,
-        group: [c.brand || brandOf(r.campaign_name), c.channel].filter(Boolean).join(' · '),
+        group: c.brand + ' · ' + c.channel,
         leads: leadsOf(r),
         spend: r2(num(r.spend)),
         impressions: num(r.impressions),
@@ -190,11 +193,12 @@ export default async function handler(req, res) {
 
     // Креативы для объявлений с лидами
     const creatives = {};
+    let creativesError = null;
     const top = ads.filter((a) => a.leads > 0).sort((a, b) => b.leads - a.leads).slice(0, 30).map((a) => a.ad_id);
     for (let i = 0; i < top.length; i += 25) {
       const part = top.slice(i, i + 25);
       try {
-        const j = await graph('/', { ids: part.join(','), fields: 'creative{object_type,body,title,effective_object_story_id,asset_feed_spec{bodies}}' }, token);
+        const j = await graph('', { ids: part.join(','), fields: 'creative{object_type,body,title,effective_object_story_id,asset_feed_spec}' }, token);
         for (const id of part) {
           const cr = j[id] && j[id].creative;
           if (!cr) continue;
@@ -207,10 +211,10 @@ export default async function handler(req, res) {
             post_url: m ? 'https://www.facebook.com/' + m[1] + '/posts/' + m[2] : null
           };
         }
-      } catch (e) { /* креативы необязательны */ }
+      } catch (e) { creativesError = e.message; /* креативы необязательны */ }
     }
 
-    const demo = demoRows.map((r) => ({
+    const demo = demoRows.filter(mine).map((r) => ({
       campaign_id: r.campaign_id,
       gender: r.gender,
       age: r.age,
@@ -218,7 +222,7 @@ export default async function handler(req, res) {
       spend: num(r.spend)
     }));
 
-    const geo = geoRows.map((r) => ({
+    const geo = geoRows.filter(mine).map((r) => ({
       campaign_id: r.campaign_id,
       region: r.region,
       contacts: contacts(r),
@@ -226,7 +230,7 @@ export default async function handler(req, res) {
       spend: num(r.spend)
     }));
 
-    send(200, { updated_at: new Date().toISOString(), account: acc, camp, acct, acctdaily, daily, ads, creatives, demo, geo });
+    send(200, { updated_at: new Date().toISOString(), account: acc, camp, acct, acctdaily, daily, ads, creatives, creatives_error: creativesError, demo, geo });
   } catch (e) {
     send(e instanceof MetaError ? 502 : 500, { error: e.message || String(e) });
   }
