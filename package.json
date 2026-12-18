@@ -1,0 +1,6 @@
+{
+  "name": "srzh-target",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=18" }
+}

@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SRZH TARGET — NIET ENGLISH</title>
+<meta name="robots" content="noindex, nofollow">
+<script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+<style>
+:root {
+  --bg: #f6f5f1; --panel: #ffffff; --fg: #17171a; --muted: #6b6a66; --line: #e4e2dc;
+  --c0: #2f5bea; --c1: #e8743b; --muted-bar: #b9b7b0; --ok: #1f9d55; --grid: #eeece6; --radius: 12px;
+  --serif: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #141416; --panel: #1d1d20; --fg: #f1f0ec; --muted: #a09f9a; --line: #2e2e33; --grid: #26262b; --muted-bar: #55545a; --c0: #6f8dff; --c1: #f0915f; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.45 var(--sans); }
+.sz { max-width: 1180px; margin: 0 auto; padding: 32px 20px 56px; display: grid; gap: 32px; }
+.sz-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; }
+.sz-brandmark { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px; }
+.sz-title { font-family: var(--serif); font-weight: 400; font-size: clamp(30px, 5vw, 46px); line-height: 1.05; margin: 0; }
+.sz-lede { margin: 10px 0 0; max-width: 64ch; color: var(--muted); }
+.sz-lede b { color: var(--fg); font-weight: 600; font-variant-numeric: tabular-nums; }
+.sz-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.sz-select, .sz-date { font: inherit; font-size: 14px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--fg); }
+.sz-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.sz-chip { font: inherit; font-size: 13px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); cursor: pointer; }
+.sz-chip[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.sz-chip:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+.sz-updated { font-size: 12px; color: var(--muted); }
+.sz-error { background: #fdecea; color: #8a1c13; border-radius: 8px; padding: 12px 14px; }
+.sz-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.sz-kpi { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 18px; min-width: 0; }
+.sz-kpi-label { font-size: 12px; color: var(--muted); }
+.sz-kpi-val { display: block; font-family: var(--serif); font-size: 28px; font-variant-numeric: tabular-nums; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sz-kpi-note { font-size: 12px; color: var(--muted); margin-top: 2px; }
+h2 { font-size: 19px; font-weight: 600; margin: 0; }
+.sz-sub { color: var(--muted); margin: 4px 0 14px; }
+.sz-sub b { color: var(--fg); font-weight: 600; }
+.sz-tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
+.sz-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; min-width: 780px; }
+.sz-table th, .sz-table td { padding: 11px 14px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.sz-table th { font-size: 12px; color: var(--muted); font-weight: 600; position: sticky; top: 0; background: var(--panel); }
+.sz-table th:first-child, .sz-table td:first-child { text-align: left; }
+.sz-table tbody tr:last-child td { border-bottom: 0; }
+.sz-strong { font-weight: 600; }
+.sz-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); margin-right: 6px; vertical-align: 1px; }
+.sz-empty { text-align: center !important; color: var(--muted); padding: 28px 14px !important; white-space: normal !important; }
+.sz-daytable { max-height: 520px; overflow: auto; }
+.sz-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; }
+.sz-card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.sz-card-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.sz-rank { font-family: var(--serif); font-size: 20px; color: var(--muted); }
+.sz-tags { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.sz-tag { font-size: 12px; border: 1px solid var(--line); border-radius: 999px; padding: 2px 8px; color: var(--muted); white-space: nowrap; }
+.sz-adname { font-weight: 600; overflow-wrap: anywhere; }
+.sz-adtext { font-size: 13px; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.sz-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; font-variant-numeric: tabular-nums; }
+.sz-stat-l { font-size: 12px; color: var(--muted); }
+.sz-stat-v { font-weight: 600; }
+.sz-stat-v--big { font-family: var(--serif); font-weight: 400; font-size: 24px; }
+.sz-link { font-size: 13px; color: var(--fg); margin-top: auto; }
+.sz-msg { color: var(--muted); padding: 24px 0; grid-column: 1 / -1; margin: 0; }
+.sz-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; }
+.sz-panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; min-width: 0; }
+.sz-chart { position: relative; min-height: 220px; }
+.sz-daychart { position: relative; min-height: 220px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; margin-bottom: 14px; }
+svg { display: block; }
+.sz-blabel { font-size: 12px; fill: var(--fg); }
+.sz-bval { font-size: 12px; fill: var(--muted); font-variant-numeric: tabular-nums; }
+.sz-axis text { font-size: 11px; fill: var(--muted); }
+.sz-axis path, .sz-axis line { stroke: var(--line); }
+.sz-grid line { stroke: var(--grid); }
+.sz-grid path { display: none; }
+.sz-tip { position: absolute; pointer-events: none; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 6px 20px rgba(0,0,0,.12); border-radius: 8px; padding: 8px 10px; font-size: 12px; white-space: nowrap; z-index: 2; }
+.sz-tip div:first-child { font-weight: 600; margin-bottom: 2px; }
+.sz-legend { display: flex; gap: 14px; font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+.sz-sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.sz-note { font-size: 12px; color: var(--muted); margin: 10px 0 0; }
+.sz-foot summary { cursor: pointer; color: var(--muted); font-size: 13px; }
+.sz-foot ul { font-size: 13px; color: var(--muted); padding-left: 18px; margin: 8px 0 0; display: grid; gap: 4px; }
+.is-loading { opacity: .55; transition: opacity .2s; }
+</style>
+</head>
+<body>
+<div class="sz" id="app">
+  <header class="sz-head">
+    <div>
+      <p class="sz-brandmark">NIET ENGLISH · AKNIYET ENGLISH</p>
+      <h1 class="sz-title">SRZH TARGET</h1>
+      <p class="sz-lede" id="lede">Загружаю данные из рекламного кабинета…</p>
+    </div>
+    <div class="sz-controls">
+      <select class="sz-select" id="period" aria-label="Период">
+        <option value="today">Сегодня</option>
+        <option value="yesterday">Вчера</option>
+        <option value="last_7d">Последние 7 дней</option>
+        <option value="last_14d">Последние 14 дней</option>
+        <option value="last_30d">Последние 30 дней</option>
+        <option value="this_month">Этот месяц</option>
+        <option value="last_month">Прошлый месяц</option>
+        <option value="maximum" selected>Всё время</option>
+        <option value="custom">Свой период…</option>
+      </select>
+      <span id="custom" hidden>
+        <input class="sz-date" type="date" id="since" aria-label="С"> — <input class="sz-date" type="date" id="until" aria-label="По">
+      </span>
+      <button type="button" class="sz-chip" id="refresh">↻ Обновить</button>
+    </div>
+  </header>
+
+  <div>
+    <div class="sz-chips" id="brands" role="group" aria-label="Проект"></div>
+    <div class="sz-updated" id="updated"></div>
+  </div>
+  <div class="sz-error" id="error" hidden></div>
+
+  <section class="sz-kpis" id="kpis">
+    <div class="sz-kpi"><div class="sz-kpi-label">Лиды</div><span class="sz-kpi-val" data-k="leads">—</span></div>
+    <div class="sz-kpi"><div class="sz-kpi-label">Потрачено</div><span class="sz-kpi-val" data-k="spend">—</span></div>
+    <div class="sz-kpi"><div class="sz-kpi-label">Цена лида</div><span class="sz-kpi-val" data-k="cpl">—</span></div>
+    <div class="sz-kpi"><div class="sz-kpi-label">Показы</div><span class="sz-kpi-val" data-k="impressions">—</span></div>
+    <div class="sz-kpi"><div class="sz-kpi-label">Охват</div><span class="sz-kpi-val" data-k="reach">—</span><div class="sz-kpi-note" id="reach-note"></div></div>
+    <div class="sz-kpi"><div class="sz-kpi-label">CTR</div><span class="sz-kpi-val" data-k="ctr">—</span></div>
+    <div class="sz-kpi"><div class="sz-kpi-label">CPM</div><span class="sz-kpi-val" data-k="cpm">—</span></div>
+  </section>
+
+  <section id="results">
+    <h2>Результаты кампаний</h2>
+    <p class="sz-sub">Все кампании, которые откручивались в выбранный период, — по одной строке, как в рекламном кабинете. Зелёная точка — кампания активна сейчас. Лиды — начатые переписки в WhatsApp / Direct и заявки с сайта.</p>
+    <div class="sz-tablewrap">
+      <table class="sz-table">
+        <thead><tr><th>Кампания</th><th>Лиды</th><th>Потрачено</th><th>Цена лида</th><th>Показы</th><th>Охват</th><th>CTR</th><th>CPM</th></tr></thead>
+        <tbody id="camp-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="creatives">
+    <h2>Эффективные креативы</h2>
+    <p class="sz-sub">Объявления, которые принесли больше всего лидов за выбранный период.</p>
+    <div class="sz-cards" id="creo"></div>
+  </section>
+
+  <section id="days">
+    <h2>По дням</h2>
+    <p class="sz-sub" id="days-sum">—</p>
+    <div class="sz-legend"><span><i class="sz-sw" style="background:var(--c0)"></i>Лиды</span><span><i class="sz-sw" style="background:var(--c1)"></i>Цена лида</span></div>
+    <div class="sz-daychart" id="days-chart"></div>
+    <div class="sz-tablewrap sz-daytable">
+      <table class="sz-table">
+        <thead><tr><th>День</th><th>Лиды</th><th>Потрачено</th><th>Цена лида</th><th>Показы</th><th>Охват</th><th>CTR</th><th>CPM</th></tr></thead>
+        <tbody id="days-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="sz-two">
+    <div class="sz-panel" id="audience">
+      <h2>Кто оставляет заявки</h2>
+      <p class="sz-sub" id="aud-sum">—</p>
+      <div class="sz-legend"><span><i class="sz-sw" style="background:var(--c0)"></i>Женщины</span><span><i class="sz-sw" style="background:var(--c1)"></i>Мужчины</span></div>
+      <div class="sz-chart" id="aud-chart"></div>
+      <p class="sz-note">Сегменты пол + возраст с наибольшим числом лидов. На полосе — лиды и цена лида.</p>
+    </div>
+    <div class="sz-panel" id="regions">
+      <h2>Регионы</h2>
+      <p class="sz-sub" id="geo-sum">—</p>
+      <div class="sz-chart" id="geo-chart"></div>
+      <p class="sz-note">Meta не отдаёт заявки с сайта по регионам и не показывает отдельные города — только области. Поэтому здесь считаются контакты в переписке (WhatsApp / Direct). На полосе — контакты и стоимость контакта.</p>
+    </div>
+  </section>
+
+  <details class="sz-foot">
+    <summary>Как считаются цифры</summary>
+    <ul>
+      <li>Все данные берутся из рекламного кабинета Meta в момент открытия страницы, при смене периода и по кнопке «Обновить».</li>
+      <li>Лиды — «Результаты» из рекламного кабинета: начатые переписки для кампаний в WhatsApp / Direct и заявки с сайта для кампаний на сайт. Охватные и трафиковые кампании лидов не дают.</li>
+      <li>Цена лида = потрачено ÷ лиды. CTR = все клики ÷ показы. CPM = стоимость 1000 показов.</li>
+      <li>Охват в итогах и по дням — уникальный, как в строке «Итого» рекламного кабинета. Если в этот период в кабинете крутились и другие кампании или выбран один проект, показывается сумма охватов кампаний (отмечена *), она выше уникального.</li>
+      <li>Проект определяется по названию кампании: «акниет» → AKNIYET ENGLISH, «ниет» → NIET ENGLISH, только «инглиш» → ENGLISH (общая).</li>
+    </ul>
+  </details>
+</div>
+
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const fmt = {
+    int: (n) => n == null ? '—' : new Intl.NumberFormat('ru-RU').format(Math.round(n)),
+    usd: (n) => n == null ? '—' : '$' + new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n),
+    pct: (n) => n == null ? '—' : new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 }).format(n) + '%'
+  };
+  const r2 = (n) => Math.round(n * 100) / 100;
+  const metrics = (t) => ({
+    cpl: t.leads ? r2(t.spend / t.leads) : null,
+    ctr: t.impressions ? r2(t.clicks / t.impressions * 100) : null,
+    cpm: t.impressions ? r2(t.spend / t.impressions * 1000) : null
+  });
+  const dateRu = (iso) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); if (!m) return iso || '—'; const wd = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'][new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).getUTCDay()]; return m[3] + '.' + m[2] + '.' + m[1] + ', ' + wd; };
+  const el = (tag, cls, text, attrs) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; for (const k in (attrs || {})) n.setAttribute(k, attrs[k]); return n; };
+  const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  const key = new URLSearchParams(location.search).get('key') || '';
+
+  let data = null, brand = 'all';
+
+  // ---------- Загрузка ----------
+  async function load() {
+    const p = $('period').value;
+    const qs = new URLSearchParams();
+    if (p === 'custom') {
+      const s = $('since').value, u = $('until').value;
+      if (!s || !u || s > u) return;
+      qs.set('since', s); qs.set('until', u);
+    } else qs.set('period', p);
+    if (key) qs.set('key', key);
+    $('app').classList.add('is-loading');
+    $('error').hidden = true;
+    try {
+      const r = await fetch('/api/report?' + qs.toString(), { cache: 'no-store' });
+      const j = await r.json();
+      if (!r.ok || j.error) throw new Error(j.error || ('Ошибка ' + r.status));
+      data = j;
+      render();
+    } catch (e) {
+      $('error').textContent = 'Не удалось загрузить данные: ' + e.message;
+      $('error').hidden = false;
+    } finally {
+      $('app').classList.remove('is-loading');
+    }
+  }
+
+  // ---------- Расчёты ----------
+  function compute() {
+    const inBrand = (r) => brand === 'all' || r.brand === brand;
+    const seen = new Map();
+    const camps = data.camp.filter(inBrand)
+      .sort((a, b) => (b.campaign_id.length - a.campaign_id.length) || (b.campaign_id > a.campaign_id ? 1 : -1))
+      .map((r) => {
+        const m = /^\s*(\d{1,2}\.\d{1,2})/.exec(r.campaign || '');
+        let label = r.brand + ' ' + r.channel + (m ? ' · ' + m[1] : '');
+        const n = (seen.get(label) || 0) + 1; seen.set(label, n); if (n > 1) label += ' (' + n + ')';
+        return Object.assign({ label }, r, metrics(r));
+      });
+    const ids = new Set(camps.map((c) => c.campaign_id));
+    const t = { leads: 0, spend: 0, impressions: 0, reach: 0, clicks: 0 };
+    camps.forEach((c) => { t.leads += c.leads; t.spend += c.spend; t.impressions += c.impressions; t.reach += c.reach; t.clicks += c.clicks; });
+    const a = data.acct[0];
+    t.reach_exact = !!(a && brand === 'all' && Math.abs(a.spend - t.spend) < 0.01 && a.impressions === t.impressions);
+    if (t.reach_exact) t.reach = a.reach;
+    t.spend = r2(t.spend);
+    Object.assign(t, metrics(t));
+
+    const accd = new Map(data.acctdaily.map((x) => [x.date, x]));
+    const dm = new Map();
+    data.daily.filter(inBrand).forEach((r) => {
+      let d = dm.get(r.date); if (!d) dm.set(r.date, d = { date: r.date, leads: 0, spend: 0, impressions: 0, reach: 0, clicks: 0 });
+      d.leads += r.leads; d.spend += r.spend; d.impressions += r.impressions; d.reach += r.reach; d.clicks += r.clicks;
+    });
+    const days = [...dm.values()].sort((x, y) => (x.date < y.date ? 1 : -1)).map((d) => {
+      const ad = accd.get(d.date);
+      const exact = !!(ad && brand === 'all' && Math.abs(ad.spend - d.spend) < 0.01 && ad.impressions === d.impressions);
+      return Object.assign({}, d, { spend: r2(d.spend), reach: exact ? ad.reach : d.reach, reach_exact: exact }, metrics(d));
+    });
+
+    const topads = data.ads.filter((x) => x.leads > 0 && ids.has(x.campaign_id))
+      .map((x) => Object.assign({}, x, metrics(x), { creative: data.creatives[x.ad_id] || null }))
+      .sort((x, y) => y.leads - x.leads || x.cpl - y.cpl).slice(0, 12);
+
+    const am = new Map(); let al = 0;
+    data.demo.filter((r) => ids.has(r.campaign_id)).forEach((r) => {
+      const k = r.gender + '|' + r.age; let s = am.get(k);
+      if (!s) am.set(k, s = { gender: r.gender, age: r.age, leads: 0, spend: 0 });
+      s.leads += r.leads; s.spend += r.spend; al += r.leads;
+    });
+    const gname = { female: 'Женщины', male: 'Мужчины' };
+    const audience = [...am.values()].map((s) => ({ segment: (gname[s.gender] || 'Пол не указан') + ' ' + (s.age === 'Unknown' ? '(возраст ?)' : s.age), gender: s.gender, leads: s.leads, spend: r2(s.spend), cpl: s.leads ? r2(s.spend / s.leads) : null, share: al ? Math.round(s.leads / al * 1000) / 10 : 0 }))
+      .sort((x, y) => y.leads - x.leads);
+    const gm = new Map();
+    audience.forEach((s) => { let g = gm.get(s.gender); if (!g) gm.set(s.gender, g = { gender: s.gender, leads: 0, spend: 0 }); g.leads += s.leads; g.spend += s.spend; });
+    const genders = [...gm.values()].map((g) => ({ gender: g.gender, leads: g.leads, cpl: g.leads ? r2(g.spend / g.leads) : null, share: al ? Math.round(g.leads / al * 1000) / 10 : 0 }));
+
+    const rm = new Map(); let rc = 0;
+    data.geo.filter((r) => ids.has(r.campaign_id)).forEach((r) => {
+      let g = rm.get(r.region); if (!g) rm.set(r.region, g = { region: r.region, contacts: 0, link_clicks: 0, spend: 0 });
+      g.contacts += r.contacts; g.link_clicks += r.link_clicks; g.spend += r.spend; rc += r.contacts;
+    });
+    const regions = [...rm.values()].map((g) => ({ region: g.region, contacts: g.contacts, link_clicks: g.link_clicks, spend: r2(g.spend), cost: g.contacts ? r2(g.spend / g.contacts) : null, share: rc ? Math.round(g.contacts / rc * 1000) / 10 : 0 }))
+      .sort((x, y) => y.contacts - x.contacts);
+
+    const best = camps.filter((c) => c.leads >= 5 && c.cpl != null).sort((x, y) => x.cpl - y.cpl)[0];
+    return { camps, t, days, topads, audience, genders, regions, best };
+  }
+
+  // ---------- Отрисовка ----------
+  function render() {
+    if (!data) return;
+    const brands = ['NIET ENGLISH', 'AKNIYET ENGLISH'].filter((b) => data.camp.some((c) => c.brand === b));
+    const items = [{ v: 'all', t: 'Все проекты' }].concat(brands.map((b) => ({ v: b, t: b })));
+    $('brands').replaceChildren(...items.map((it) => {
+      const b = el('button', 'sz-chip', it.t, { type: 'button', 'aria-pressed': String(brand === it.v) });
+      b.addEventListener('click', () => { brand = it.v; render(); });
+      return b;
+    }));
+    const upd = new Date(data.updated_at);
+    $('updated').textContent = 'Обновлено в ' + upd.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+
+    const c = compute();
+    const k = { leads: fmt.int, spend: fmt.usd, cpl: fmt.usd, impressions: fmt.int, reach: fmt.int, ctr: fmt.pct, cpm: fmt.usd };
+    document.querySelectorAll('.sz-kpi-val').forEach((n) => { n.textContent = k[n.dataset.k](c.t[n.dataset.k]); });
+    $('reach-note').textContent = c.t.reach_exact ? 'уникальный' : 'сумма по кампаниям *';
+
+    const lede = [document.createTextNode('За выбранный период — '), el('b', null, fmt.int(c.t.leads)), document.createTextNode(' лидов при расходе '), el('b', null, fmt.usd(c.t.spend)), document.createTextNode(', средняя цена лида '), el('b', null, fmt.usd(c.t.cpl)), document.createTextNode('.')];
+    if (c.best) lede.push(document.createTextNode(' Дешевле всего лид у '), el('b', null, c.best.label), document.createTextNode(' — '), el('b', null, fmt.usd(c.best.cpl)), document.createTextNode('.'));
+    $('lede').replaceChildren(...lede);
+
+    const tbody = (id, rows, empty, cells) => {
+      const tb = $(id); tb.replaceChildren();
+      if (!rows.length) { const td = tb.insertRow().insertCell(); td.colSpan = 8; td.className = 'sz-empty'; td.textContent = empty; return; }
+      rows.forEach((r) => { const tr = tb.insertRow(); cells(r).forEach(([v, strong]) => { const td = tr.insertCell(); if (v instanceof Node) td.append(v); else td.textContent = v; if (strong) td.className = 'sz-strong'; }); });
+    };
+    tbody('camp-body', c.camps, 'За этот период кампании не откручивались.', (r) => {
+      const name = el('span', 'sz-strong'); if (r.active) name.append(el('span', 'sz-dot', null, { title: 'Активна сейчас' })); name.append(document.createTextNode(r.label));
+      return [[name], [fmt.int(r.leads), true], [fmt.usd(r.spend)], [fmt.usd(r.cpl), true], [fmt.int(r.impressions)], [fmt.int(r.reach)], [fmt.pct(r.ctr)], [fmt.usd(r.cpm)]];
+    });
+
+    // креативы
+    if (!c.topads.length) $('creo').replaceChildren(el('p', 'sz-msg', 'За этот период нет объявлений с лидами.'));
+    else $('creo').replaceChildren(...c.topads.map((a, i) => {
+      const card = el('article', 'sz-card');
+      const tags = el('div', 'sz-tags'); tags.append(el('span', 'sz-tag', a.group));
+      if (a.creative && a.creative.type) tags.append(el('span', 'sz-tag', a.creative.type));
+      const top = el('div', 'sz-card-top'); top.append(el('span', 'sz-rank', '#' + (i + 1)), tags);
+      card.append(top, el('div', 'sz-adname', 'Объявление «' + a.ad + '»'));
+      if (a.creative && a.creative.text) card.append(el('div', 'sz-adtext', a.creative.text));
+      const st = el('div', 'sz-stats');
+      const stat = (l, v, big) => { const w = el('div'); w.append(el('div', 'sz-stat-l', l), el('div', 'sz-stat-v' + (big ? ' sz-stat-v--big' : ''), v)); return w; };
+      st.append(stat('Лиды', fmt.int(a.leads), true), stat('Цена лида', fmt.usd(a.cpl), true), stat('Потрачено', fmt.usd(a.spend)), stat('CTR', fmt.pct(a.ctr)));
+      card.append(st);
+      if (a.creative && /^https:\/\/www\.facebook\.com\/\d+\/posts\/\d+$/.test(a.creative.post_url)) card.append(el('a', 'sz-link', 'Смотреть креатив ↗', { href: a.creative.post_url, target: '_blank', rel: 'noopener' }));
+      return card;
+    }));
+
+    // по дням
+    const bd = c.days.filter((d) => d.leads > 0).sort((x, y) => y.leads - x.leads)[0];
+    $('days-sum').replaceChildren(...(bd ? [document.createTextNode('Больше всего лидов было '), el('b', null, dateRu(bd.date)), document.createTextNode(': '), el('b', null, fmt.int(bd.leads)), document.createTextNode(' по '), el('b', null, fmt.usd(bd.cpl)), document.createTextNode('. Новые дни сверху.')] : [document.createTextNode('За этот период нет лидов.')]));
+    tbody('days-body', c.days, 'За этот период нет открученных дней.', (r) => [[dateRu(r.date)], [fmt.int(r.leads), true], [fmt.usd(r.spend)], [fmt.usd(r.cpl), true], [fmt.int(r.impressions)], [fmt.int(r.reach) + (r.reach_exact ? '' : ' *')], [fmt.pct(r.ctr)], [fmt.usd(r.cpm)]]);
+    dayChart($('days-chart'), c.days.slice().reverse());
+
+    // аудитория
+    const top = c.audience.find((r) => r.leads > 0);
+    const gtxt = c.genders.filter((g) => gname(g.gender) && g.leads > 0).map((g) => ' ' + gname(g.gender) + ': ' + fmt.pct(g.share) + ', цена лида ' + fmt.usd(g.cpl) + '.').join('');
+    $('aud-sum').replaceChildren(...(top ? [document.createTextNode('Чаще всего заявку оставляют '), el('b', null, top.segment), document.createTextNode(' — '), el('b', null, fmt.pct(top.share)), document.createTextNode(' лидов.' + gtxt)] : [document.createTextNode('За этот период нет лидов.')]));
+    bars($('aud-chart'), c.audience.filter((r) => r.leads > 0).slice(0, 10), {
+      label: (r) => r.segment, value: (r) => r.leads,
+      color: (r) => r.gender === 'female' ? css('--c0') : r.gender === 'male' ? css('--c1') : css('--muted-bar'),
+      text: (r) => fmt.int(r.leads) + ' · ' + fmt.usd(r.cpl),
+      tip: (r) => [r.segment, 'Лиды: ' + fmt.int(r.leads) + ' (' + fmt.pct(r.share) + ')', 'Потрачено: ' + fmt.usd(r.spend), 'Цена лида: ' + fmt.usd(r.cpl)],
+      empty: 'Нет лидов за этот период.'
+    });
+
+    // регионы
+    const tr = c.regions.find((r) => r.contacts > 0);
+    $('geo-sum').replaceChildren(...(tr ? [document.createTextNode('Больше всего контактов — '), el('b', null, tr.region), document.createTextNode(' область: '), el('b', null, fmt.pct(tr.share)), document.createTextNode(' всех контактов.')] : [document.createTextNode('За этот период нет контактов в переписке.')]));
+    bars($('geo-chart'), c.regions.filter((r) => r.contacts > 0).slice(0, 14), {
+      label: (r) => r.region, value: (r) => r.contacts, color: () => css('--c0'),
+      text: (r) => fmt.int(r.contacts) + ' · ' + fmt.usd(r.cost),
+      tip: (r) => [r.region, 'Контакты: ' + fmt.int(r.contacts) + ' (' + fmt.pct(r.share) + ')', 'Клики по ссылке: ' + fmt.int(r.link_clicks), 'Потрачено: ' + fmt.usd(r.spend), 'Стоимость контакта: ' + fmt.usd(r.cost)],
+      empty: 'Нет контактов за этот период.'
+    });
+  }
+  function gname(g) { return { female: 'Женщины', male: 'Мужчины' }[g]; }
+
+  function tooltip(box, W) {
+    const tip = d3.select(box).append('div').attr('class', 'sz-tip').attr('hidden', true);
+    return {
+      show(ev, lines) {
+        const [mx, my] = d3.pointer(ev, box);
+        tip.attr('hidden', null).selectAll('div').data(lines).join('div').text((t) => t);
+        const tw = tip.node().offsetWidth || 160;
+        tip.style('left', Math.max(0, Math.min(mx + 12, W - tw)) + 'px').style('top', Math.max(0, my + 12) + 'px');
+      },
+      hide() { tip.attr('hidden', true); }
+    };
+  }
+
+  function bars(box, rows, o) {
+    box.replaceChildren();
+    if (!rows.length) { box.append(el('p', 'sz-msg', o.empty)); return; }
+    const W = Math.max(260, box.clientWidth || 400), rowH = 30;
+    const svg = d3.select(box).append('svg').attr('width', W).attr('height', rows.length * rowH + 6).attr('role', 'img');
+    const g = svg.selectAll('g').data(rows).join('g').attr('transform', (d, i) => `translate(0,${i * rowH + 3})`);
+    g.append('rect').attr('width', W).attr('height', rowH).attr('fill', 'transparent');
+    const labels = g.append('text').attr('class', 'sz-blabel').attr('y', rowH / 2).attr('text-anchor', 'end').attr('dominant-baseline', 'middle').text(o.label);
+    const vals = g.append('text').attr('class', 'sz-bval').attr('y', rowH / 2).attr('dominant-baseline', 'middle').text(o.text);
+    let lw = 0, vw = 0;
+    labels.each(function () { lw = Math.max(lw, this.getComputedTextLength() || 0); });
+    vals.each(function () { vw = Math.max(vw, this.getComputedTextLength() || 0); });
+    const labelW = Math.ceil(Math.min(lw, W * 0.45)) + 10, valueW = Math.ceil(vw) + 12;
+    const x = d3.scaleLinear().domain([0, d3.max(rows, o.value) || 1]).range([0, Math.max(20, W - labelW - valueW)]);
+    labels.attr('x', labelW - 8);
+    g.insert('rect', '.sz-bval').attr('x', labelW).attr('y', 6).attr('height', rowH - 12).attr('rx', 3).attr('width', (d) => Math.max(2, x(o.value(d)))).attr('fill', o.color);
+    vals.attr('x', (d) => labelW + Math.max(2, x(o.value(d))) + 6);
+    const t = tooltip(box, W);
+    g.on('mousemove', (ev, d) => t.show(ev, o.tip(d))).on('mouseleave', () => t.hide());
+  }
+
+  function dayChart(box, rows) {
+    box.replaceChildren();
+    if (!rows.length) { box.append(el('p', 'sz-msg', 'За этот период нет открученных дней.')); return; }
+    const W = Math.max(280, box.clientWidth - 24), H = 220, mt = 10, mb = 26;
+    const c0 = css('--c0'), c1 = css('--c1');
+    const yL = d3.scaleLinear().domain([0, d3.max(rows, (r) => r.leads) || 1]).nice().range([H - mb, mt]);
+    const yC = d3.scaleLinear().domain([0, d3.max(rows, (r) => r.cpl || 0) || 1]).nice().range([H - mb, mt]);
+    const svg = d3.select(box).append('svg').attr('width', W).attr('height', H).attr('role', 'img').attr('aria-label', 'Лиды и цена лида по дням');
+    const probe = svg.append('text').attr('class', 'sz-axis').style('font-size', '11px').text(fmt.usd(yC.domain()[1]));
+    const rw = (probe.node().getComputedTextLength() || 40) + 10; probe.remove();
+    const lw = String(yL.domain()[1]).length * 7 + 12;
+    const x = d3.scaleBand().domain(rows.map((r) => r.date)).range([lw, W - rw]).padding(0.2);
+    svg.append('g').attr('class', 'sz-grid').attr('transform', `translate(${lw},0)`).call(d3.axisLeft(yL).ticks(4).tickSize(-(W - lw - rw)).tickFormat(''));
+    svg.append('g').attr('class', 'sz-axis').attr('transform', `translate(${lw},0)`).call(d3.axisLeft(yL).ticks(4).tickFormat(d3.format('d')));
+    svg.append('g').attr('class', 'sz-axis').attr('transform', `translate(${W - rw},0)`).call(d3.axisRight(yC).ticks(4).tickFormat((v) => fmt.usd(v)));
+    const every = Math.max(1, Math.ceil(rows.length * 44 / (W - lw - rw)));
+    svg.append('g').attr('class', 'sz-axis').attr('transform', `translate(0,${H - mb})`)
+      .call(d3.axisBottom(x).tickValues(rows.filter((r, i) => (rows.length - 1 - i) % every === 0).map((r) => r.date)).tickFormat((v) => v.slice(8, 10) + '.' + v.slice(5, 7)));
+    svg.append('g').selectAll('rect').data(rows).join('rect').attr('x', (r) => x(r.date)).attr('width', x.bandwidth()).attr('y', (r) => yL(r.leads)).attr('height', (r) => yL(0) - yL(r.leads)).attr('rx', 2).attr('fill', c0);
+    const pts = rows.filter((r) => r.cpl != null);
+    svg.append('path').datum(pts).attr('fill', 'none').attr('stroke', c1).attr('stroke-width', 2).attr('d', d3.line().x((r) => x(r.date) + x.bandwidth() / 2).y((r) => yC(r.cpl)));
+    svg.append('g').selectAll('circle').data(pts).join('circle').attr('r', rows.length > 40 ? 0 : 3).attr('cx', (r) => x(r.date) + x.bandwidth() / 2).attr('cy', (r) => yC(r.cpl)).attr('fill', c1);
+    const t = tooltip(box, W);
+    svg.append('g').selectAll('rect').data(rows).join('rect').attr('x', (r) => x(r.date) - x.step() * x.paddingInner() / 2).attr('width', x.step()).attr('y', mt).attr('height', H - mb - mt).attr('fill', 'transparent')
+      .on('mousemove', (ev, r) => t.show(ev, [dateRu(r.date), 'Лиды: ' + fmt.int(r.leads), 'Потрачено: ' + fmt.usd(r.spend), 'Цена лида: ' + fmt.usd(r.cpl), 'CTR: ' + fmt.pct(r.ctr)]))
+      .on('mouseleave', () => t.hide());
+  }
+
+  // ---------- Управление ----------
+  $('period').addEventListener('change', () => { $('custom').hidden = $('period').value !== 'custom'; load(); });
+  ['since', 'until'].forEach((id) => $(id).addEventListener('change', () => { if ($(id).validity.valid) load(); }));
+  $('refresh').addEventListener('click', load);
+  let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(render, 150); });
+  load();
+})();
+</script>
+</body>
+</html>
