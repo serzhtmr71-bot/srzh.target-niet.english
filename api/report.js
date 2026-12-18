@@ -195,24 +195,20 @@ export default async function handler(req, res) {
     const creatives = {};
     let creativesError = null;
     const top = ads.filter((a) => a.leads > 0).sort((a, b) => b.leads - a.leads).slice(0, 30).map((a) => a.ad_id);
-    for (let i = 0; i < top.length; i += 25) {
-      const part = top.slice(i, i + 25);
+    await Promise.all(top.map(async (id) => {
       try {
-        const j = await graph('', { ids: part.join(','), fields: 'creative{object_type,body,title,effective_object_story_id,asset_feed_spec}' }, token);
-        for (const id of part) {
-          const cr = j[id] && j[id].creative;
-          if (!cr) continue;
-          const story = cr.effective_object_story_id || '';
-          const m = /^(\d+)_(\d+)$/.exec(story);
-          const bodies = cr.asset_feed_spec && cr.asset_feed_spec.bodies;
-          creatives[id] = {
-            type: ({ VIDEO: 'Видео', PHOTO: 'Фото', SHARE: 'Фото', STATUS: 'Текст' })[cr.object_type] || null,
-            text: cr.body || (bodies && bodies[0] && bodies[0].text) || cr.title || null,
-            post_url: m ? 'https://www.facebook.com/' + m[1] + '/posts/' + m[2] : null
-          };
-        }
+        const j = await graph('/' + id, { fields: 'creative{object_type,body,title,effective_object_story_id,asset_feed_spec}' }, token);
+        const cr = j.creative;
+        if (!cr) return;
+        const m = /^(\d+)_(\d+)$/.exec(cr.effective_object_story_id || '');
+        const bodies = cr.asset_feed_spec && cr.asset_feed_spec.bodies;
+        creatives[id] = {
+          type: ({ VIDEO: 'Видео', PHOTO: 'Фото', SHARE: 'Фото', STATUS: 'Текст' })[cr.object_type] || null,
+          text: cr.body || (bodies && bodies[0] && bodies[0].text) || cr.title || null,
+          post_url: m ? 'https://www.facebook.com/' + m[1] + '/posts/' + m[2] : null
+        };
       } catch (e) { creativesError = e.message; /* креативы необязательны */ }
-    }
+    }));
 
     const demo = demoRows.filter(mine).map((r) => ({
       campaign_id: r.campaign_id,
